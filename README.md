@@ -1,0 +1,1 @@
+### Ce projet est distribué sous licence GPL-3.0-or-later, voir le fichier LICENSE
