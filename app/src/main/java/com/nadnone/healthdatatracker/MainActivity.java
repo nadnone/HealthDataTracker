@@ -20,7 +20,10 @@ package com.nadnone.healthdatatracker;
 import static android.health.connect.HealthPermissions.*;
 
 import android.content.Context;
+import android.graphics.Color;
+import android.health.connect.HealthConnectManager;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.util.Log;
 import android.view.View;
 import android.widget.Button;
@@ -34,12 +37,16 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.health.connect.client.PermissionController;
 
+import java.util.ArrayList;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicReference;
 
 public class MainActivity extends AppCompatActivity {
 
     private Context context;
     private TextView debug;
+
+    HealthParser healthParser;
 
     SimpleGraphicsGenerator graphicsGeneratorStress;
     SimpleGraphicsGenerator graphicsGeneratorFC;
@@ -62,6 +69,10 @@ public class MainActivity extends AppCompatActivity {
 
         Button buttonPermissions = findViewById(R.id.permissionButton);
         buttonPermissions.setOnClickListener(demandePermission());
+
+
+        healthParser = new HealthParser(context);
+
     }
 
     public View.OnClickListener demandePermission() {
@@ -75,7 +86,7 @@ public class MainActivity extends AppCompatActivity {
 
                 if (!response.contains(READ_EXERCISE))
                 {
-                        Log.d("test", "READ_EXERCISE: KO");
+                    Log.d("test", "READ_EXERCISE: KO");
                 }
                 if (!response.contains(READ_HEART_RATE))
                 {
@@ -84,21 +95,64 @@ public class MainActivity extends AppCompatActivity {
 
                 if (response.contains(READ_HEART_RATE) && response.contains(READ_EXERCISE))
                 {
-                    new ShowStress(context, debug, graphicsGeneratorStress);
-                    new ShowFC(context, graphicsGeneratorFC);
 
-                    int[] echelle_stress = {0, 25, 50, 75, 100};
-                    graphicsGeneratorStress.setTitle("Stress en fonction du temps");
-                    graphicsGeneratorStress.setUnit_Y("%");
-                    graphicsGeneratorStress.setGraduation(echelle_stress);
+                    //Database db = Database.open(context);
 
-                    int[] echelle_fc = {0, 50, 100, 150, 200};
-                    graphicsGeneratorFC.setTitle("BPM en fonction du temps");
-                    graphicsGeneratorFC.setUnit_Y("BPM");
-                    graphicsGeneratorFC.setGraduation(echelle_fc);
+                    Runnable buttonClick = () -> {
 
-                    graphicsGeneratorStress.refresh();
-                    graphicsGeneratorFC.refresh();
+                        new Thread(() -> {
+
+                            try {
+
+                                ShowFC fcData = new ShowFC(healthParser);
+                                ShowStress stressData = new ShowStress(healthParser);
+                                ArrayList<PointsGraphics> stresspoints = stressData.getPoints();
+                                ArrayList<PointsGraphics> fcpoints = fcData.getPoints();
+
+                                runOnUiThread(() -> {
+
+
+                                    Legende actif = new Legende("Actif", Color.GREEN);
+                                    Legende jour = new Legende("Actif", Color.RED);
+                                    Legende nuit = new Legende("Actif", Color.BLUE);
+                                    ArrayList<Legende> legendes = new ArrayList<>();
+                                    legendes.add(jour);
+                                    legendes.add(nuit);
+
+                                    int[] echelle_fc = {0, 50, 100, 150, 200};
+                                    graphicsGeneratorFC.setTitle("BPM en fonction du temps");
+                                    graphicsGeneratorFC.setUnit_Y("BPM");
+                                    graphicsGeneratorFC.setGraduation(echelle_fc);
+                                    graphicsGeneratorFC.setPoints(fcpoints);
+                                    graphicsGeneratorFC.setLegend(legendes);
+
+                                    legendes.add(actif);
+
+                                    int[] echelle_stress = {0, 25, 50, 75, 100};
+                                    graphicsGeneratorStress.setTitle("Stress en fonction du temps");
+                                    graphicsGeneratorStress.setUnit_Y("%");
+                                    graphicsGeneratorStress.setGraduation(echelle_stress);
+                                    graphicsGeneratorStress.setPoints(stresspoints);
+                                    graphicsGeneratorStress.setLegend(legendes);
+
+
+                                    graphicsGeneratorStress.refresh();
+                                    graphicsGeneratorFC.refresh();
+
+                                });
+
+
+                            } catch (Exception e) {
+                                Log.e("Erreur", "MainActivity", e.getCause());
+                            }
+
+                        }).start();
+
+                    };
+
+                    healthParser.getHealthData(buttonClick);
+
+                    debug.setText("Chargement..");
 
                 }
                 else {

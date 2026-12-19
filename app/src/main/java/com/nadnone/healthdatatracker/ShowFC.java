@@ -25,54 +25,51 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.time.Duration;
+import java.time.Instant;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
 public class ShowFC {
 
-    public ShowFC(Context context, SimpleGraphicsGenerator graphic) {
+    private ArrayList<PointsGraphics> points;
 
-            try {
-                File fcFile = new File(context.getFilesDir(), Constants.MAIN_DATA_CSV);
-                List<String> fcLines = Files.readAllLines(fcFile.toPath());
+    public ArrayList<PointsGraphics> getPoints() {
+        return points;
+    }
 
-                ArrayList<PointsGraphics> points = new ArrayList<>();
+    public ShowFC(HealthParser healthParser) {
 
-                // on passe le header
-                for (int i = 1; i < fcLines.size(); i++) {
+        List<HeartBeatData> heartBeatNotes = healthParser.getHeartRateRecordList();
 
-                    String[] line = fcLines.get(i).split(",");
+        ArrayList<PointsGraphics> points = new ArrayList<>();
 
-                    String bpm = line[Constants.MAIN_CSV_HEADER.bpm.ordinal()];
-                    String date = line[Constants.MAIN_CSV_HEADER.time.ordinal()];
+        // on passe le header
+        for (int i = 1; i < heartBeatNotes.size(); i++) {
 
-                    ZonedDateTime d = ZonedDateTime.parse(date);
-                    ZonedDateTime today = ZonedDateTime.now();
+            HeartBeatData line = heartBeatNotes.get(i);
 
-                    // on cap les jours affichés à 2jours
-                    long daysLimit = Duration.between(d, today).toHours();
-                    if (daysLimit > Constants.TIME_GRAPHIC_RANGE)
-                        continue;
+            String date = line.getDate();
 
-                    float s = Float.parseFloat(bpm);
+            ZonedDateTime d = ZonedDateTime.parse(date);
+            ZonedDateTime today = ZonedDateTime.now();
 
-                    PointsGraphics point = new PointsGraphics(s, date, Color.RED);
-                    if (d.getHour() >= 22 || d.getHour() < 7)
-                        point.color = Color.BLUE;
+            // on cap les jours affichés à 2jours
+            long daysLimit = Duration.between(d, today).toHours();
+            if (daysLimit > Constants.TIME_GRAPHIC_RANGE)
+                continue;
+
+            PointsGraphics point = new PointsGraphics((float) line.getBpm(), d.toString(), Color.RED);
+            if (d.getHour() >= 22 || d.getHour() < 7)
+                point.color = Color.BLUE;
 
 
-                    points.add(point);
-                }
+            points.add(point);
+        }
 
-                // on print le graphique
-                graphic.setPoints(points);
+        // on print le graphique
+        this.points = (ArrayList<PointsGraphics>) points.clone();
 
-            }
-            catch (IOException e)
-            {
-                Log.d("Error: MainActivity.java::lancerPermission; ", e.getMessage());
-            }
 
     }
 

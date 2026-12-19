@@ -23,7 +23,16 @@ public class StressData {
     public double rmssd;
     public ZonedDateTime date;
     public double ecart;
+
+    public ZonedDateTime getDate() {
+        return date;
+    }
+
     private double zscore;
+
+    public double getRmssd() {
+        return rmssd;
+    }
 
     private double stress;
 

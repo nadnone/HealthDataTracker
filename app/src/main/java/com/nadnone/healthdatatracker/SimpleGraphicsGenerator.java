@@ -20,6 +20,7 @@ package com.nadnone.healthdatatracker;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.util.AttributeSet;
 import android.view.View;
@@ -28,6 +29,7 @@ import androidx.annotation.NonNull;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
+
 
 public class SimpleGraphicsGenerator extends View {
 
@@ -40,6 +42,12 @@ public class SimpleGraphicsGenerator extends View {
 
     private String unit_X;
     private String unit_Y;
+
+    private ArrayList<Legende> legendes;
+
+    public void setLegend(ArrayList<Legende> legendes) {
+        this.legendes = (ArrayList<Legende>) legendes.clone();
+    }
 
     private String title;
 
@@ -111,12 +119,12 @@ public class SimpleGraphicsGenerator extends View {
             textpaint.setTextAlign(Paint.Align.CENTER);
             canvas.drawText( title, charWidth/2f, textSize, textpaint);
             textpaint.setTextAlign(Paint.Align.LEFT);
-            textpaint.setColor(Color.RED);
-            canvas.drawText("Jour", charWidth - block*2, textSize, textpaint);
-            textpaint.setColor(Color.GREEN);
-            canvas.drawText("Actif", charWidth - block, textSize, textpaint);
-            textpaint.setColor(Color.BLUE);
-            canvas.drawText("Nuit", charWidth, textSize, textpaint);
+
+            for (int i = 0; i < legendes.size(); i++) {
+                textpaint.setColor(legendes.get(i).color);
+                canvas.drawText(legendes.get(i).text, charWidth - block*i, textSize, textpaint);
+            }
+
             textpaint.setColor(Color.DKGRAY);
         }
         for (int step : graduation) {

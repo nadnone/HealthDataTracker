@@ -32,49 +32,45 @@ import android.health.connect.HealthConnectManager;
 
 import androidx.annotation.NonNull;
 
-import java.io.File;
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Executor;
+import java.util.concurrent.atomic.AtomicInteger;
 
 public class HealthParser {
 
-    public static void parseActivityData(List<ExerciseSessionRecord> recordsList, Context context) {
+    private List<ExercicesData> exerciseSessionRecordsList = new ArrayList<>();
+    private List<HeartBeatData> heartRateRecordList = new ArrayList<>();
 
-        StringBuilder csvString = new StringBuilder();
-        csvString.append(Constants.EXERCICES_CSV_HEADER_STR);
+    private Context context;
+
+    public HealthParser(Context context) {
+        this.context = context;
+    }
+
+    public List<ExercicesData> getExerciseSessionRecordsList() {
+        return exerciseSessionRecordsList;
+    }
+
+    public List<HeartBeatData> getHeartRateRecordList() {
+        return heartRateRecordList;
+    }
+
+    public void parseActivityData(List<ExerciseSessionRecord> recordsList) {
 
         for (int i = 0; i < recordsList.size(); i++) {
 
             ExerciseSessionRecord activity = recordsList.get(i);
+            ExercicesData note = new ExercicesData(activity.getStartTime().toString(), activity.getEndTime().toString(), activity.getTitle() == null ? "null" : activity.getTitle().toString());
+            exerciseSessionRecordsList.add(note);
 
-            csvString.append(activity.getStartTime());
-            csvString.append(",");
-            csvString.append(activity.getEndTime());
-            csvString.append(",");
-            csvString.append(activity.getTitle());
-            csvString.append("\n");
-
+            //ExercicesNote note = new ExercicesNote(activity.getStartTime().getEpochSecond(), activity.getEndTime().getEpochSecond(), activity.getTitle() == null ? "null" : activity.getTitle().toString());
+            //db.DatabaseArrayObject().insert(note);
         }
-
-        try {
-            File file = new File(context.getFilesDir(), Constants.EXERCICES_DATA_CSV);
-            Files.write(file.toPath(), csvString.toString().getBytes(StandardCharsets.UTF_8));
-        }
-        catch (IOException e) {
-            Log.d("Error-Exception","HealthParser.java:parseHealthData() - " + e.getMessage());
-        }
-
     }
-    public static void parseHeartData(List<HeartRateRecord> recordsList, Context context) {
-
-        StringBuilder csvString = new StringBuilder();
-
-        csvString.append(Constants.MAIN_CSV_HEADER_STR);
+    public void parseHeartData(List<HeartRateRecord> recordsList) {
 
         for (int i = 0; i < recordsList.size(); i++) {
 
@@ -88,41 +84,30 @@ public class HealthParser {
                 double delta = rrMs - oldrrms;
                 oldrrms = rrMs;
 
-                csvString.append(sample.getTime()); // time
-                csvString.append(",");
-                csvString.append(sample.getBeatsPerMinute()); // bpm
-                csvString.append(",");
-                csvString.append(rrMs); // rrms
-                csvString.append(",");
-                csvString.append(delta * delta);// square
-                csvString.append("\n");
-            }
-        }
 
-        try {
-            File file = new File(context.getFilesDir(), Constants.MAIN_DATA_CSV);
-            Files.write(file.toPath(), csvString.toString().getBytes(StandardCharsets.UTF_8));
-        }
-        catch (IOException e) {
-           Log.d("Error-Exception","HealthParser.java:parseHealthData() - " + e.getMessage());
+                HeartBeatData note = new HeartBeatData(sample.getTime().toString(), sample.getBeatsPerMinute(), delta*delta, rrMs);
+                heartRateRecordList.add(note);
+                //HeartBeatNote note = new HeartBeatNote(sample.getTime().getEpochSecond(), sample.getBeatsPerMinute(), rrMs, delta * delta);
+                //db.DatabaseArrayObject().insert(note);
+
+            }
         }
 
 
     }
 
-    public static void getHealthData(Context context, Runnable onComplete)
-    {
+    public void getHealthData(Runnable runnable) {
 
         HealthConnectManager client = context.getSystemService(HealthConnectManager.class);
 
         Instant endTime = Instant.now();
-        Instant startTime = endTime.minus(120, ChronoUnit.DAYS); // la data des trois 90 derniers jours
+        Instant startTime = endTime.minus(Constants.TRAINING_DATA_DAYS, ChronoUnit.DAYS); // la data des trois 120 derniers jours
 
         ReadRecordsRequest<HeartRateRecord> heartRequest = new ReadRecordsRequestUsingFilters.Builder<>(HeartRateRecord.class).setTimeRangeFilter(
-                      new TimeInstantRangeFilter.Builder()
-                              .setStartTime(startTime)
-                              .setEndTime(endTime)
-                              .build()
+                new TimeInstantRangeFilter.Builder()
+                        .setStartTime(startTime)
+                        .setEndTime(endTime)
+                        .build()
         ).build();
 
         ReadRecordsRequest<ExerciseSessionRecord> exerciseRequest = new ReadRecordsRequestUsingFilters.Builder<>(ExerciseSessionRecord.class).setTimeRangeFilter(
@@ -135,6 +120,15 @@ public class HealthParser {
 
         Executor executor = context.getMainExecutor();
 
+        AtomicInteger workunits = new AtomicInteger(2);
+
+        Runnable workflow = () -> {
+            if (workunits.decrementAndGet() == 0 && runnable != null)
+                executor.execute(runnable);
+        };
+
+
+
         client.readRecords(
                 exerciseRequest,
                 executor,
@@ -144,12 +138,14 @@ public class HealthParser {
                     public void onError(@NonNull HealthConnectException error) {
                         Log.e("debug", "Erreur de lecture", error);
                     }
+
                     @Override
                     public void onResult(ReadRecordsResponse<ExerciseSessionRecord> result) {
-
-                        parseActivityData(result.getRecords(), context);
+                        new Thread(() -> {
+                            parseActivityData(result.getRecords());
+                            workflow.run();
+                        }).start();
                     }
-
 
 
                 }
@@ -167,16 +163,16 @@ public class HealthParser {
 
                     @Override
                     public void onResult(ReadRecordsResponse<HeartRateRecord> result) {
-
-                        parseHeartData(result.getRecords(), context);
+                        new Thread(() -> {
+                            parseHeartData(result.getRecords());
+                            workflow.run();
+                        }).start();
                     }
                 }
         );
 
 
 
-        // quand tout est fini
-        onComplete.run();
 
     }
 
