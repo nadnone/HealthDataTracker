@@ -112,9 +112,9 @@ public class MainActivity extends AppCompatActivity {
                                 runOnUiThread(() -> {
 
 
-                                    Legende actif = new Legende("Actif", Color.GREEN);
+                                    Legende actif = new Legende("Exercices", Color.GREEN);
                                     Legende jour = new Legende("Actif", Color.RED);
-                                    Legende nuit = new Legende("Actif", Color.BLUE);
+                                    Legende nuit = new Legende("Nuit", Color.BLUE);
                                     ArrayList<Legende> legendes = new ArrayList<>();
                                     legendes.add(jour);
                                     legendes.add(nuit);
