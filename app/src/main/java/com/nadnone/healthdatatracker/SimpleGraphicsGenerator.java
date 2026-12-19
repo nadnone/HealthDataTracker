@@ -46,7 +46,7 @@ public class SimpleGraphicsGenerator extends View {
     private ArrayList<Legende> legendes;
 
     public void setLegend(ArrayList<Legende> legendes) {
-        this.legendes.clear();
+        this.legendes = new ArrayList<>();
         this.legendes = (ArrayList<Legende>) legendes.clone();
     }
 
@@ -85,7 +85,8 @@ public class SimpleGraphicsGenerator extends View {
     }
 
     public void setPoints(ArrayList<PointsGraphics> points) {
-        this.points = points;
+        this.points = new ArrayList<>();
+        this.points = (ArrayList<PointsGraphics>) points.clone();
     }
 
 

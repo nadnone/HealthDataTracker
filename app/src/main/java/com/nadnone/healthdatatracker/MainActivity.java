@@ -70,9 +70,6 @@ public class MainActivity extends AppCompatActivity {
         Button buttonPermissions = findViewById(R.id.permissionButton);
         buttonPermissions.setOnClickListener(demandePermission());
 
-
-        healthParser = new HealthParser(context);
-
     }
 
     public View.OnClickListener demandePermission() {
@@ -96,8 +93,6 @@ public class MainActivity extends AppCompatActivity {
                 if (response.contains(READ_HEART_RATE) && response.contains(READ_EXERCISE))
                 {
 
-                    //Database db = Database.open(context);
-
                     Runnable buttonClick = () -> {
 
                         new Thread(() -> {
@@ -112,8 +107,8 @@ public class MainActivity extends AppCompatActivity {
                                 runOnUiThread(() -> {
 
 
-                                    Legende actif = new Legende("Exercices", Color.GREEN);
-                                    Legende jour = new Legende("Actif", Color.RED);
+                                    Legende actif = new Legende("Actif", Color.GREEN);
+                                    Legende jour = new Legende("Jour", Color.RED);
                                     Legende nuit = new Legende("Nuit", Color.BLUE);
                                     ArrayList<Legende> legendes = new ArrayList<>();
                                     legendes.add(jour);
@@ -150,6 +145,7 @@ public class MainActivity extends AppCompatActivity {
 
                     };
 
+                    healthParser = new HealthParser(context);
                     healthParser.getHealthData(buttonClick);
 
                     debug.setText("Chargement..");
