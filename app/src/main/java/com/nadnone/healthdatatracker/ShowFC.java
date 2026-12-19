@@ -58,6 +58,10 @@ public class ShowFC {
                     float s = Float.parseFloat(bpm);
 
                     PointsGraphics point = new PointsGraphics(s, date, Color.RED);
+                    if (d.getHour() >= 22 || d.getHour() < 7)
+                        point.color = Color.BLUE;
+
+
                     points.add(point);
                 }
 
