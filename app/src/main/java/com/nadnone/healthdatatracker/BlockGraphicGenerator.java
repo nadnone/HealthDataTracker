@@ -1,0 +1,169 @@
+/*
+* HealthDataTracker — Health data tracker
+* Copyright (C) 2026 Nadir Felder
+*
+* This program is free software: you can redistribute it and/or modify
+* it under the terms of the GNU General Public License as published by
+* the Free Software Foundation, either version 3 of the License, or
+* (at your option) any later version.
+*
+* This program is distributed in the hope that it will be useful,
+* but WITHOUT ANY WARRANTY; without even the implied warranty of
+* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+* GNU General Public License for more details.
+*
+* You should have received a copy of the GNU General Public License
+* along with this program.  If not, see <https://www.gnu.org/licenses/>.
+*/
+package com.nadnone.healthdatatracker;
+
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.util.AttributeSet;
+import android.view.View;
+
+import androidx.annotation.NonNull;
+
+import java.io.PipedOutputStream;
+import java.time.LocalDateTime;
+import java.time.ZonedDateTime;
+import java.time.temporal.ValueRange;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Optional;
+
+public class BlockGraphicGenerator extends View {
+
+    private ArrayList<PointsGraphics> points = new ArrayList<>();
+    private final float textSize = 32f;
+    private Paint paint = new Paint();
+    private Paint gridpaint = new Paint();
+    private Paint textpaint = new Paint();
+    private int[] graduation = new int[0];
+
+    private String unit_X;
+    private String unit_Y;
+
+    private ArrayList<Legende> legendes;
+
+    public void setLegend(ArrayList<Legende> legendes) {
+        this.legendes = new ArrayList<>();
+        this.legendes = (ArrayList<Legende>) legendes.clone();
+    }
+
+    private String title;
+
+    public void setGraduation(int[] graduation) {
+        this.graduation = graduation;
+    }
+
+    public void setUnit_Y(String unit_Y) {
+        this.unit_Y = unit_Y;
+    }
+
+    public BlockGraphicGenerator(Context context, AttributeSet attributeSet) {
+        super(context, attributeSet);
+
+        paint.setColor(Color.RED);
+        paint.setStrokeWidth(2f);
+        paint.setAntiAlias(true);
+
+        gridpaint.setColor(Color.LTGRAY);
+        gridpaint.setStrokeWidth(2f);
+        gridpaint.setAntiAlias(true);
+
+
+        textpaint.setColor(Color.DKGRAY);
+        textpaint.setStrokeWidth(28f);
+        textpaint.setTextSize(textSize);
+        textpaint.setAntiAlias(true);
+
+    }
+
+    public void refresh()
+    {
+        invalidate(); // refresh le canvas
+    }
+
+    public void setPoints(ArrayList<PointsGraphics> points) {
+        this.points = new ArrayList<>();
+        this.points = (ArrayList<PointsGraphics>) points.clone();
+    }
+
+
+    public void setTitle(String title) {
+        this.title = title;
+    }
+
+    @Override
+    protected void onDraw(@NonNull Canvas canvas) {
+        super.onDraw(canvas);
+
+        // on dessine les axes
+        float padding = 48f;
+        float width = getWidth();
+        float height = getHeight();
+        float charHeight = getHeight() - padding*2f;
+        float charWidth = getWidth() - padding*2f;
+        float stepX = charWidth / points.size();
+
+        for (int step : graduation) {
+
+            float y = charHeight - (charHeight / (float) Arrays.stream(graduation).max().getAsInt() * step - padding);
+
+            // grille axe Y
+            canvas.drawLine(padding, y, width - padding, y, gridpaint);
+
+            // légende d'echelle
+            canvas.drawText(step + unit_Y, 0, y, textpaint);
+
+            float block = charWidth/8f;
+
+            textpaint.setTextAlign(Paint.Align.CENTER);
+            canvas.drawText(title, charWidth/2f, textSize, textpaint);
+            textpaint.setTextAlign(Paint.Align.LEFT);
+
+            for (int i = 0; i < legendes.size(); i++) {
+                textpaint.setColor(legendes.get(i).getColor());
+                canvas.drawText(legendes.get(i).getText(), charWidth - block*i, textSize, textpaint);
+            }
+
+            textpaint.setColor(Color.DKGRAY);
+        }
+        for (int step : graduation) {
+
+            float x = charWidth - (charWidth / (float) Arrays.stream(graduation).max().getAsInt() * step - padding);
+            // grille axe X
+            canvas.drawLine(x, padding, x, height - padding, gridpaint);
+        }
+
+
+
+
+        // on dessine les blocs
+        float block_padding = padding * 4f;
+
+        for (int i = 0; i < points.size(); i++) {
+
+            float value = points.get(i).value;
+            float top = charHeight - (charHeight/20_000) * value + padding;
+            float bottom = charHeight + padding;
+            float left = i * stepX + block_padding;
+            float right = i * stepX + stepX/2f + block_padding;
+
+            paint.setColor(points.get(i).color);
+            canvas.drawRect(left, top, right, bottom, paint);
+
+            LocalDateTime date = LocalDateTime.parse(points.get(i).date);
+
+            // date
+            textpaint.setTextAlign(Paint.Align.CENTER);
+            canvas.drawText(Misc.getFrenchWeekDay(date.getDayOfWeek()) + " " + date.getHour() + "h",
+                    left + stepX/4f, height, textpaint);
+
+        }
+    }
+
+}

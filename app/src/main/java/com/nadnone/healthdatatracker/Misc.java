@@ -20,6 +20,9 @@ package com.nadnone.healthdatatracker;
 import android.health.connect.datatypes.HeartRateRecord;
 
 import java.time.DayOfWeek;
+import java.time.LocalDateTime;
+import java.time.format.TextStyle;
+import java.util.Locale;
 
 public class Misc {
 
@@ -27,24 +30,6 @@ public class Misc {
         return 60000. / sample.getBeatsPerMinute();
     }
     public static String getFrenchWeekDay(DayOfWeek day) {
-
-        switch (day.ordinal()) {
-            case 1:
-                return "Lundi";
-            case 2:
-                return "Mardi";
-            case 3:
-                return "Mercredi";
-            case 4:
-                return "Jeudi";
-            case 5:
-                return "Vendredi";
-            case 6:
-                return "Samedi";
-            case 7:
-                return "Dimanche";
-        }
-
-        return day.toString();
+        return day.getDisplayName(TextStyle.FULL, Locale.FRENCH);
     }
 }

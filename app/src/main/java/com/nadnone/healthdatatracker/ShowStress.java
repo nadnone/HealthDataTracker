@@ -32,12 +32,6 @@ public class ShowStress {
         return points;
     }
 
-    private String error;
-
-    public String getError() {
-        return error;
-    }
-
     public ShowStress(HealthParser healthParser) {
 
         StressCalc stressCalc = new StressCalc();
@@ -85,26 +79,15 @@ public class ShowStress {
                 continue;
 
             PointsGraphics point = new PointsGraphics((float)stress, date,exerciceFlag ? Color.GREEN : Color.RED);
+
+            if (d.getHour() >= 22 || d.getHour() < 7)
+                point.color = Color.BLUE;
+
             points.add(point);
         }
 
         // on print le graphique
         this.points = (ArrayList<PointsGraphics>) points.clone();
 
-
-        //conclusion
-        String stressed;
-        if (points.getLast().value > 90)
-            stressed = "EXTRENEMENT STRESSEE !!!";
-        else if (points.getLast().value > 75)
-            stressed = "Stressé !";
-        else if (points.getLast().value > 60)
-            stressed = "un peu nerveux..";
-        else if (points.getLast().value > 25)
-            stressed = "normal :)";
-        else
-            stressed = "BEAUCOUP TROP CALME ! è_é";
-
-        error = "Vous êtes " + stressed;
     }
 }

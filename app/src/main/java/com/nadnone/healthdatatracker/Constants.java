@@ -17,7 +17,7 @@
  */
 package com.nadnone.healthdatatracker;
 public class Constants {
-    public static final int TIME_GRAPHIC_RANGE = 48;
+    public static final int TIME_GRAPHIC_RANGE = 48; // HOURS
     public static final int TRAINING_DATA_DAYS = 30;
 
 }

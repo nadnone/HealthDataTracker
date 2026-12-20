@@ -17,15 +17,8 @@
  */
 package com.nadnone.healthdatatracker;
 
-import android.content.Context;
 import android.graphics.Color;
-import android.util.Log;
-
-import java.io.File;
-import java.io.IOException;
-import java.nio.file.Files;
 import java.time.Duration;
-import java.time.Instant;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -62,7 +55,6 @@ public class ShowFC {
             PointsGraphics point = new PointsGraphics((float) line.getBpm(), d.toString(), Color.RED);
             if (d.getHour() >= 22 || d.getHour() < 7)
                 point.color = Color.BLUE;
-
 
             points.add(point);
         }

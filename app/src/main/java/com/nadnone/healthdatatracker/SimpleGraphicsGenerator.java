@@ -23,6 +23,7 @@ import android.graphics.Color;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.util.AttributeSet;
+import android.util.Log;
 import android.view.View;
 
 import androidx.annotation.NonNull;
@@ -108,10 +109,10 @@ public class SimpleGraphicsGenerator extends View {
 
         for (int step : graduation) {
 
-            float y = padding + charHeight - (step / (float) Arrays.stream(graduation).max().getAsInt() * charHeight);
+            float y = charHeight - (charHeight / (float) Arrays.stream(graduation).max().getAsInt() * step - padding);
 
             // grille axe Y
-            canvas.drawLine(0, y, width, y, gridpaint);
+            canvas.drawLine(0, y, charWidth + padding, y, gridpaint);
 
             // légendes de pourcentages
             canvas.drawText(step + unit_Y, 0, y, textpaint);
@@ -123,15 +124,15 @@ public class SimpleGraphicsGenerator extends View {
             textpaint.setTextAlign(Paint.Align.LEFT);
 
             for (int i = 0; i < legendes.size(); i++) {
-                textpaint.setColor(legendes.get(i).color);
-                canvas.drawText(legendes.get(i).text, charWidth - block*i, textSize, textpaint);
+                textpaint.setColor(legendes.get(i).getColor());
+                canvas.drawText(legendes.get(i).getText(), charWidth - block*i, textSize, textpaint);
             }
 
             textpaint.setColor(Color.DKGRAY);
         }
         for (int step : graduation) {
 
-            float x = charWidth - (step / (float) Arrays.stream(graduation).max().getAsInt() * charWidth);
+            float x = charWidth - (charWidth / (float) Arrays.stream(graduation).max().getAsInt() * step - padding);
             // grille axe X
             canvas.drawLine(x, padding, x, height - padding, gridpaint);
         }
@@ -157,25 +158,18 @@ public class SimpleGraphicsGenerator extends View {
 
 
         // on dessine les points
-        float stepX = width / (points.size() - 1);
+        float stepX = charWidth / (points.size() - 1);
 
         for (int i = 0; i < points.size() - 1; i++) {
 
-            float startX = i * stepX;
+            float startX = i * stepX + padding;
             // inversion, axes Web like
-            float startY = height - (points.get(i).value / (float) Arrays.stream(graduation).max().getAsInt() * height) - padding; // conversion en point printable
+            float startY = charHeight - (charHeight / (float) Arrays.stream(graduation).max().getAsInt() * points.get(i).value - padding); // conversion en point printable
 
-            float stopX = (i + 1) * stepX;
-            float stopY = height - (points.get(i + 1).value / (float) Arrays.stream(graduation).max().getAsInt() * height) - padding;
-
-            ZonedDateTime t = ZonedDateTime.parse(points.get(i).date);
+            float stopX = (i + 1) * stepX + padding;
+            float stopY = charHeight - (charHeight / (float) Arrays.stream(graduation).max().getAsInt() * points.get(i + 1).value - padding);
 
             paint.setColor(points.get(i).color);
-
-            if ((t.getHour() >= 22 || t.getHour() <= 7) && points.get(i).color != Color.RED)
-            {
-                paint.setColor(Color.BLUE);
-            }
 
             canvas.drawLine(startX, startY, stopX, stopY, paint);
 

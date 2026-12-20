@@ -50,6 +50,8 @@ public class MainActivity extends AppCompatActivity {
 
     SimpleGraphicsGenerator graphicsGeneratorStress;
     SimpleGraphicsGenerator graphicsGeneratorFC;
+    BlockGraphicGenerator graphicsGeneratorSteps;
+    SimpleGraphicsGenerator graphicsGeneratorSleeps;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -64,8 +66,11 @@ public class MainActivity extends AppCompatActivity {
 
         context = getApplicationContext();
         debug =  findViewById(R.id.debug);
+
         graphicsGeneratorStress = findViewById(R.id.graphViewStress);
         graphicsGeneratorFC = findViewById(R.id.graphViewActivity);
+        graphicsGeneratorSleeps = findViewById(R.id.graphicViewSleeps);
+        graphicsGeneratorSteps = findViewById(R.id.graphicViewSteps);
 
         Button buttonPermissions = findViewById(R.id.permissionButton);
         buttonPermissions.setOnClickListener(demandePermission());
@@ -73,7 +78,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     public View.OnClickListener demandePermission() {
-        Set<String> permissions = Set.of(READ_HEART_RATE, READ_EXERCISE);
+        Set<String> permissions = Set.of(READ_HEART_RATE, READ_EXERCISE, READ_STEPS);
         return v -> lancerPermission.launch(permissions);
     }
 
@@ -92,6 +97,7 @@ public class MainActivity extends AppCompatActivity {
 
                 if (response.contains(READ_HEART_RATE) && response.contains(READ_EXERCISE))
                 {
+                    debug.setText("Chargement...");
 
                     Runnable buttonClick = () -> {
 
@@ -99,10 +105,9 @@ public class MainActivity extends AppCompatActivity {
 
                             try {
 
-                                ShowFC fcData = new ShowFC(healthParser);
-                                ShowStress stressData = new ShowStress(healthParser);
-                                ArrayList<PointsGraphics> stresspoints = stressData.getPoints();
-                                ArrayList<PointsGraphics> fcpoints = fcData.getPoints();
+                                ArrayList<PointsGraphics> fcpoints = new ShowFC(healthParser).getPoints();
+                                ArrayList<PointsGraphics> stresspoints = new ShowStress(healthParser).getPoints();
+                                ArrayList<PointsGraphics> stepsPoints = new ShowSteps(healthParser).getPoints();
 
                                 runOnUiThread(() -> {
 
@@ -130,10 +135,23 @@ public class MainActivity extends AppCompatActivity {
                                     graphicsGeneratorStress.setPoints(stresspoints);
                                     graphicsGeneratorStress.setLegend(legendes);
 
+                                    legendes.clear();
+                                    Legende pas = new Legende("Pas", Color.GREEN);
+                                    legendes.add(pas);
 
+                                    int[] echelle_pas = {0, 5_000, 10_000, 15_000, 20_000};
+                                    graphicsGeneratorSteps.setTitle("Pas en fonction du temps");
+                                    graphicsGeneratorSteps.setUnit_Y(" Pas");
+                                    graphicsGeneratorSteps.setGraduation(echelle_pas);
+                                    graphicsGeneratorSteps.setPoints(stepsPoints);
+                                    graphicsGeneratorSteps.setLegend(legendes);
+
+
+                                    graphicsGeneratorSteps.refresh();
                                     graphicsGeneratorStress.refresh();
                                     graphicsGeneratorFC.refresh();
 
+                                    debug.setText("Chargé");
                                 });
 
 
@@ -148,7 +166,6 @@ public class MainActivity extends AppCompatActivity {
                     healthParser = new HealthParser(context);
                     healthParser.getHealthData(buttonClick);
 
-                    debug.setText("Chargement..");
 
                 }
                 else {
