@@ -84,7 +84,7 @@ public class ShowStress {
             if (daysLimit > Constants.TIME_GRAPHIC_RANGE)
                 continue;
 
-            PointsGraphics point = new PointsGraphics((float)stress, date,exerciceFlag ? Color.RED : Color.GREEN);
+            PointsGraphics point = new PointsGraphics((float)stress, date,exerciceFlag ? Color.GREEN : Color.RED);
             points.add(point);
         }
 
